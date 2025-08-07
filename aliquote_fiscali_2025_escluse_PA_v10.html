@@ -1,0 +1,2713 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aliquote Fiscali Regionali 2025 - Dashboard Interattiva</title>
+    <meta name="description" content="Dashboard interattiva delle aliquote di addizionale regionale IRPEF e IRAP 2025 per le regioni a statuto ordinario">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #0066cc;
+            --secondary-color: #004080;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --light-gray: #f8f9fa;
+            --border-color: #dee2e6;
+            --text-color: #343a40;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: #ffffff;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 8px;
+        }
+
+        .header-content {
+            text-align: center;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 1rem;
+        }
+
+        .section {
+            margin-bottom: 3rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: var(--light-gray);
+            padding: 1.5rem;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            color: var(--secondary-color);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .section-content {
+            padding: 2rem;
+        }
+
+        .filters-container {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--secondary-color);
+        }
+
+        .filter-input {
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+
+        .filter-input:focus {
+            outline: 2px solid var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            background-color: var(--secondary-color);
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tr:hover {
+            background-color: #e3f2fd;
+        }
+
+        .highlight-campania {
+            background-color: #fff3e0 !important;
+            color: var(--warning-color);
+            font-weight: bold;
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 2rem;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .chart-button {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+
+        .chart-button:hover {
+            background: var(--secondary-color);
+        }
+
+        .chart-button.active {
+            background: var(--warning-color);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .sort-indicator {
+            margin-left: 0.5rem;
+            opacity: 0.7;
+        }
+
+        .reset-button {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+
+        .reset-button:hover {
+            background: #c0392b;
+        }
+
+        /* Nuovi stili per la sezione confronto */
+        .comparison-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            align-items: end;
+        }
+
+        .comparison-button {
+            padding: 0.75rem 1.5rem;
+            background: var(--success-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .comparison-button:hover {
+            background: #229954;
+        }
+
+        .comparison-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .comparison-results {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .comparison-results.active {
+            display: grid;
+        }
+
+        .comparison-table {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .comparison-table h4 {
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .comparison-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .comparison-row:last-child {
+            border-bottom: none;
+        }
+
+        .comparison-label {
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .comparison-value {
+            font-weight: bold;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .positive-diff {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .negative-diff {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .neutral-diff {
+            background-color: #e2e3e5;
+            color: #383d41;
+        }
+
+        .commentary-box {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        .commentary-box h4 {
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .commentary-text {
+            line-height: 1.7;
+            font-size: 1rem;
+        }
+
+        .region-highlight {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        /* Stili per i pulsanti di esportazione */
+        .export-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .export-button {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .export-button:hover {
+            background: linear-gradient(135deg, #27ae60, #219a52);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .export-button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .export-button.xlsx {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+
+        .export-button.xlsx:hover {
+            background: linear-gradient(135deg, #2980b9, #21638a);
+        }
+
+        .export-button.png {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+
+        .export-button.png:hover {
+            background: linear-gradient(135deg, #8e44ad, #7d3c98);
+        }
+
+        .export-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .export-icon {
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-controls {
+                flex-direction: column;
+            }
+            
+            table {
+                font-size: 0.85rem;
+            }
+            
+            th, td {
+                padding: 8px;
+            }
+
+            .comparison-controls {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .comparison-results {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Accessibilità */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        a:focus, button:focus, input:focus, select:focus {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+
+        .filter-active {
+            border-left: 4px solid var(--warning-color) !important;
+            background-color: #fff3e0 !important;
+        }
+
+        .filters-status {
+            background: var(--warning-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .filters-status.active {
+            display: block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+.chart-container canvas {
+    max-height: 400px !important;
+    width: 100% !important;
+    display: block;
+}
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>Dashboard Aliquote Fiscali Regionali 2025</h1>
+            <div class="subtitle">Analisi Interattiva - Addizionale Regionale IRPEF e IRAP</div>
+            <div style="margin-top: 1rem; padding: 1rem; background-color: rgba(255,255,255,0.1); border-radius: 8px; font-size: 0.9rem;">
+                ✅ <strong>Dati ufficiali aggiornati:</strong> Tutti i valori sono estratti dai file Excel ufficiali del Ministero delle Finanze per il 2025
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Statistics Overview -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Panoramica Statistiche</h2>
+            </div>
+            <div class="section-content">
+                <div class="stats-grid" id="statsGrid">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Charts -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Grafici Interattivi</h2>
+            </div>
+            <div class="section-content">
+                <div class="chart-controls">
+                    <button class="chart-button active" onclick="showChart('irpef', this)">Addizionale IRPEF</button>
+                    <button class="chart-button" onclick="showChart('irap', this)">IRAP Ordinaria</button>
+                    <button class="chart-button" onclick="showChart('comparison', this)">Confronto Campania</button>
+                    <button class="chart-button" onclick="showChart('onlus', this)">IRAP ONLUS</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="mainChart"></canvas>
+                </div>
+                
+                <!-- Pulsanti di esportazione grafici -->
+                <div class="export-buttons">
+                    <button class="export-button png" onclick="exportChart()">
+                        <span class="export-icon">📊</span>
+                        Esporta Grafico (PNG)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- NUOVA SEZIONE: Sintesi Differenze Regionali -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">🔍 Sintesi Automatica Differenze Regionali</h2>
+                <p style="margin-top: 0.5rem; font-size: 1rem; opacity: 0.8;">Confronta due regioni e ottieni un'analisi automatica delle differenze fiscali</p>
+            </div>
+            <div class="section-content">
+                <div class="comparison-controls">
+                    <div class="filter-group">
+                        <label class="filter-label" for="region1Select">Prima Regione</label>
+                        <select id="region1Select" class="filter-input">
+                            <option value="">Seleziona prima regione...</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" for="region2Select">Seconda Regione</label>
+                        <select id="region2Select" class="filter-input">
+                            <option value="">Seleziona seconda regione...</option>
+                        </select>
+                    </div>
+                    <button id="compareButton" class="comparison-button" onclick="performComparison()" disabled>
+                        Confronta Regioni
+                    </button>
+                </div>
+
+                <div id="comparisonResults" class="comparison-results">
+                    <!-- Tabella IRPEF -->
+                    <div class="comparison-table">
+                        <h4>📊 Differenze Addizionale IRPEF</h4>
+                        <div id="irpefDifferences">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Tabella IRAP -->
+                    <div class="comparison-table">
+                        <h4>🏢 Differenze IRAP</h4>
+                        <div id="irapDifferences">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Commento automatico -->
+                    <div class="commentary-box">
+                        <h4>💡 Analisi Automatica</h4>
+                        <div id="automaticCommentary" class="commentary-text">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pulsanti di esportazione confronto -->
+                <div id="exportComparisonButtons" class="export-buttons" style="display: none;">
+                    <button class="export-button xlsx" onclick="exportComparison()">
+                        <span class="export-icon">📋</span>
+                        Esporta Confronto (XLSX)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Addizionale Regionale IRPEF -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Addizionale Regionale IRPEF 2025</h2>
+            </div>
+            <div class="section-content">
+                <div class="filters-container">
+                    <h3 style="margin-bottom: 1rem;">Filtri di Ricerca</h3>
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <label class="filter-label" for="irpefRegionFilter">Regione</label>
+                            <input type="text" id="irpefRegionFilter" class="filter-input" placeholder="Cerca regione...">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="irpefFasciaFilter">Fascia di Reddito</label>
+                            <select id="irpefFasciaFilter" class="filter-input">
+                                <option value="">Tutte le fasce</option>
+                                <option value="fino-15000">Fino a 15.000€</option>
+                                <option value="15001-28000">15.001-28.000€</option>
+                                <option value="28001-50000">28.001-50.000€</option>
+                                <option value="oltre-50000">Oltre 50.000€</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="irpefAliquotaMin">Aliquota Min (%)</label>
+                            <input type="number" id="irpefAliquotaMin" class="filter-input" placeholder="0.00" step="0.01">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="irpefAliquotaMax">Aliquota Max (%)</label>
+                            <input type="number" id="irpefAliquotaMax" class="filter-input" placeholder="5.00" step="0.01">
+                        </div>
+                    </div>
+                    <button class="reset-button" onclick="resetIrpefFilters()">Reset Filtri</button>
+                </div>
+                
+                <div id="irpefFiltersStatus" class="filters-status">
+                    <strong>Filtri attivi:</strong> <span id="irpefFiltersText"></span>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="irpefTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('irpef', 0)">Regione <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irpef', 1)">Fino a 15.000€ <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irpef', 2)">15.001-28.000€ <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irpef', 3)">28.001-50.000€ <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irpef', 4)">Oltre 50.000€ <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irpef', 5)">Note <span class="sort-indicator">↕</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="irpefTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="irpefNoResults" class="no-results" style="display: none;">
+                    Nessun risultato trovato con i filtri applicati.
+                </div>
+
+                <!-- Pulsanti di esportazione IRPEF -->
+                <div class="export-buttons">
+                    <button class="export-button xlsx" onclick="exportIrpefTable()">
+                        <span class="export-icon">📊</span>
+                        Esporta Tabella IRPEF (XLSX)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- IRAP -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">IRAP 2025</h2>
+            </div>
+            <div class="section-content">
+                <div class="filters-container">
+                    <h3 style="margin-bottom: 1rem;">Filtri di Ricerca</h3>
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <label class="filter-label" for="irapRegionFilter">Regione</label>
+                            <input type="text" id="irapRegionFilter" class="filter-input" placeholder="Cerca regione...">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="irapTipoFilter">Tipo Aliquota</label>
+                            <select id="irapTipoFilter" class="filter-input">
+                                <option value="">Tutti i tipi</option>
+                                <option value="ordinaria">Ordinaria</option>
+                                <option value="banche">Banche/Finanziari</option>
+                                <option value="assicurazioni">Assicurazioni</option>
+                                <option value="onlus">ONLUS</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="irapAliquotaMin">Aliquota Min (%)</label>
+                            <input type="number" id="irapAliquotaMin" class="filter-input" placeholder="0.00" step="0.01">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="irapAliquotaMax">Aliquota Max (%)</label>
+                            <input type="number" id="irapAliquotaMax" class="filter-input" placeholder="10.00" step="0.01">
+                        </div>
+                    </div>
+                    <button class="reset-button" onclick="resetIrapFilters()">Reset Filtri</button>
+                </div>
+                
+                <div id="irapFiltersStatus" class="filters-status">
+                    <strong>Filtri attivi:</strong> <span id="irapFiltersText"></span>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="irapTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('irap', 0)">Regione <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irap', 1)">Ordinaria <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irap', 2)">Banche/Finanziari <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irap', 3)">Assicurazioni <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irap', 4)">ONLUS <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('irap', 5)">Note <span class="sort-indicator">↕</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="irapTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="irapNoResults" class="no-results" style="display: none;">
+                    Nessun risultato trovato con i filtri applicati.
+                </div>
+
+                <!-- Pulsanti di esportazione IRAP -->
+                <div class="export-buttons">
+                    <button class="export-button xlsx" onclick="exportIrapTable()">
+                        <span class="export-icon">🏢</span>
+                        Esporta Tabella IRAP (XLSX)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- NUOVA SEZIONE: Gettiti Fiscali -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">💰 Gettiti Fiscali Regionali - Anno d'Imposta 2022</h2>
+                <p style="margin-top: 0.5rem; font-size: 1rem; opacity: 0.8;">Dati ufficiali dei gettiti regionali IRPEF e IRAP per le regioni a statuto ordinario</p>
+            </div>
+            <div class="section-content">
+                <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 1rem; margin-bottom: 2rem; color: #856404;">
+                    <strong>📅 Nota sui dati:</strong> I gettiti si riferiscono all'anno d'imposta 2022 (dichiarazioni 2023). 
+                    I calcoli pro capite utilizzano popolazione censita al 31/12/2022.
+ Si precisa che, per l’IRAP 2022, sono escluse dal computo le Pubbliche Amministrazioni che svolgono esclusivamente attività istituzionale.
+                    <br><strong>🏛️ Fonte:</strong> Elaborazioni su dati ISTAT - Ministero delle Finanze
+                </div>
+
+                <div class="filters-container">
+                    <h3 style="margin-bottom: 1rem;">Filtri di Ricerca</h3>
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <label class="filter-label" for="gettitiRegionFilter">Regione</label>
+                            <input type="text" id="gettitiRegionFilter" class="filter-input" placeholder="Cerca regione...">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="gettitiTipoFilter">Visualizza</label>
+                            <select id="gettitiTipoFilter" class="filter-input">
+                                <option value="">Tutti i dati</option>
+                                <option value="irpef">Solo IRPEF</option>
+                                <option value="irap">Solo IRAP</option>
+                                <option value="procapite">Solo Pro Capite</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="gettitiMinFilter">Gettito Min (M€)</label>
+                            <input type="number" id="gettitiMinFilter" class="filter-input" placeholder="0" step="1">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label" for="gettitiMaxFilter">Gettito Max (M€)</label>
+                            <input type="number" id="gettitiMaxFilter" class="filter-input" placeholder="5000" step="1">
+                        </div>
+                    </div>
+                    <button class="reset-button" onclick="resetGettitiFilters()">Reset Filtri</button>
+                </div>
+                
+                <div id="gettitiFiltersStatus" class="filters-status">
+                    <strong>Filtri attivi:</strong> <span id="gettitiFiltersText"></span>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="gettitiTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('gettiti', 0)">Regione <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('gettiti', 1)">Gettiti IRPEF (M€) <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('gettiti', 2)">Gettiti IRAP (M€) <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('gettiti', 3)">Totale (M€) <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('gettiti', 4)">IRPEF Pro Capite (€) <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('gettiti', 5)">IRAP Pro Capite (€) <span class="sort-indicator">↕</span></th>
+                                <th onclick="sortTable('gettiti', 6)">Totale Pro Capite (€) <span class="sort-indicator">↕</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="gettitiTableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="gettitiNoResults" class="no-results" style="display: none;">
+                    Nessun risultato trovato con i filtri applicati.
+                </div>
+
+                <!-- Grafici per i gettiti -->
+                <div style="margin-top: 2rem;">
+                    <div class="chart-controls">
+                        <button class="chart-button active" onclick="showGettitiChart('totali', this)">Gettiti Totali</button>
+                        <button class="chart-button" onclick="showGettitiChart('procapite', this)">Gettiti Pro Capite</button>
+                        <button class="chart-button" onclick="showGettitiChart('confronto', this)">IRPEF vs IRAP</button>
+                        <button class="chart-button" onclick="showGettitiChart('campania', this)">Focus Campania</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="gettitiChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Pulsanti di esportazione Gettiti -->
+                <div class="export-buttons">
+                    <button class="export-button xlsx" onclick="exportGettitiTable()">
+                        <span class="export-icon">💰</span>
+                        Esporta Gettiti (XLSX)
+                    </button>
+                    <button class="export-button png" onclick="exportGettitiChart()">
+                        <span class="export-icon">📊</span>
+                        Esporta Grafico Gettiti (PNG)
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Data structures - DATI IRPEF CORRETTI DAI FILE EXCEL UFFICIALI
+        const irpefData = [
+            { regione: 'Campania', fino15000: 1.73, da15001a28000: 2.96, da28001a50000: 3.20, oltre50000: 3.33, note: 'Aliquote progressive tra le più alte d\'Italia' },
+            { regione: 'Abruzzo', fino15000: 1.67, da15001a28000: 1.67, da28001a50000: 2.87, oltre50000: 3.33, note: 'Aliquota unica fino 28k€, poi salto' },
+            { regione: 'Basilicata', fino15000: 1.23, da15001a28000: 1.23, da28001a50000: 1.23, oltre50000: 1.23, note: 'Aliquota unica al 1.23%' },
+            { regione: 'Calabria', fino15000: 1.73, da15001a28000: 1.73, da28001a50000: 1.73, oltre50000: 1.73, note: 'Aliquota unica al 1.73%' },
+            { regione: 'Emilia-Romagna', fino15000: 1.33, da15001a28000: 1.93, da28001a50000: 2.93, oltre50000: 3.33, note: 'Progressività elevata fino al massimo' },
+            { regione: 'Lazio', fino15000: 1.73, da15001a28000: 3.33, da28001a50000: 3.33, oltre50000: 3.33, note: 'Salto significativo dopo 15k€' },
+            { regione: 'Liguria', fino15000: 1.23, da15001a28000: 1.23, da28001a50000: 3.18, oltre50000: 3.23, note: 'Aliquota unica fino 28k€, poi salto' },
+            { regione: 'Lombardia', fino15000: 1.23, da15001a28000: 1.58, da28001a50000: 1.72, oltre50000: 1.73, note: 'Progressività contenuta e graduale' },
+            { regione: 'Marche', fino15000: 1.23, da15001a28000: 1.53, da28001a50000: 1.70, oltre50000: 1.73, note: 'Crescita graduale per fasce' },
+            { regione: 'Molise', fino15000: 1.73, da15001a28000: 1.93, da28001a50000: 3.33, oltre50000: 3.33, note: 'Salto nelle fasce alte' },
+            { regione: 'Piemonte', fino15000: 1.62, da15001a28000: 2.13, da28001a50000: 2.75, oltre50000: 3.33, note: 'Progressività regolare fino al massimo' },
+            { regione: 'Puglia', fino15000: 1.33, da15001a28000: 1.43, da28001a50000: 1.63, oltre50000: 1.85, note: 'Tra le più contenute - crescita graduale' },
+            { regione: 'Toscana', fino15000: 1.42, da15001a28000: 1.43, da28001a50000: 3.32, oltre50000: 3.33, note: 'Salto significativo dopo 28k€' },
+            { regione: 'Umbria', fino15000: 1.73, da15001a28000: 3.02, da28001a50000: 3.12, oltre50000: 3.33, note: 'Crescita nelle fasce medie e alte' },
+            { regione: 'Veneto', fino15000: 1.23, da15001a28000: 1.23, da28001a50000: 1.23, oltre50000: 1.23, note: 'Aliquota unica al 1.23% - la più competitiva' }
+        ];
+
+        const irapData = [
+            { regione: 'Abruzzo', ordinaria: 4.82, banche: 5.57, assicurazioni: 6.82, onlus: 0.00, note: 'Sopra media nazionale' },
+            { regione: 'Basilicata', ordinaria: 3.90, banche: 4.65, assicurazioni: 5.90, onlus: 2.98, note: 'Aliquota base + agevolazione ONLUS' },
+            { regione: 'Calabria', ordinaria: 4.82, banche: 5.57, assicurazioni: 6.82, onlus: 0.00, note: 'Sopra media nazionale' },
+            { regione: 'Campania', ordinaria: 4.97, banche: 5.72, assicurazioni: 6.97, onlus: 4.40, note: 'Aliquota più alta d\'Italia' },
+            { regione: 'Emilia-Romagna', ordinaria: 3.90, banche: 4.65, assicurazioni: 6.82, onlus: 3.21, note: 'Aliquota base + agevolazione ONLUS' },
+            { regione: 'Lazio', ordinaria: 4.82, banche: 5.57, assicurazioni: 6.82, onlus: 3.90, note: 'Sopra media nazionale + agevolazione ONLUS' },
+            { regione: 'Liguria', ordinaria: 3.90, banche: 5.57, assicurazioni: 6.82, onlus: 3.00, note: 'Aliquota base con maggiorazioni settoriali' },
+            { regione: 'Lombardia', ordinaria: 3.90, banche: 4.65, assicurazioni: 5.90, onlus: 0.00, note: 'Aliquota base + esenzione ONLUS' },
+            { regione: 'Marche', ordinaria: 4.73, banche: 5.48, assicurazioni: 6.73, onlus: 3.90, note: 'Sopra media nazionale + agevolazione ONLUS' },
+            { regione: 'Molise', ordinaria: 4.82, banche: 5.57, assicurazioni: 6.82, onlus: 0.00, note: 'Sopra media nazionale + esenzione ONLUS' },
+            { regione: 'Piemonte', ordinaria: 3.90, banche: 4.65, assicurazioni: 5.90, onlus: 0.00, note: 'Aliquota base + esenzione ONLUS' },
+            { regione: 'Puglia', ordinaria: 4.82, banche: 5.57, assicurazioni: 6.82, onlus: 0.00, note: 'Sopra media nazionale + esenzione ONLUS' },
+            { regione: 'Toscana', ordinaria: 3.90, banche: 4.65, assicurazioni: 5.90, onlus: 2.98, note: 'Aliquota base + agevolazione ONLUS' },
+            { regione: 'Umbria', ordinaria: 3.90, banche: 4.65, assicurazioni: 5.90, onlus: 2.98, note: 'Aliquota base + agevolazione ONLUS' },
+            { regione: 'Veneto', ordinaria: 4.08, banche: 4.83, assicurazioni: 6.08, onlus: 4.08, note: 'Leggera maggiorazione generalizzata' }
+        ];
+
+        // DATI GETTITI FISCALI 2022 (solo regioni a statuto ordinario) - DATI UFFICIALI ISTAT/MEF
+        const gettitiData = [
+            { 
+                regione: 'Piemonte', 
+                gettiti_irpef: 1457.6, 
+                gettiti_irap: 1067.7, 
+                popolazione: 4251351,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Lombardia', 
+                gettiti_irpef: 2687.3, 
+                gettiti_irap: 5376.1, 
+                popolazione: 9976509,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Liguria', 
+                gettiti_irpef: 410.2, 
+                gettiti_irap: 296.7, 
+                popolazione: 1507636,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Veneto', 
+                gettiti_irpef: 992.6, 
+                gettiti_irap: 1557.9, 
+                popolazione: 4849553,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Emilia-Romagna', 
+                gettiti_irpef: 1320.0, 
+                gettiti_irap: 1467.4, 
+                popolazione: 4437578,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Toscana', 
+                gettiti_irpef: 871.9, 
+                gettiti_irap: 1066.3, 
+                popolazione: 3661981,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Umbria', 
+                gettiti_irpef: 178.7, 
+                gettiti_irap: 148.4, 
+                popolazione: 856407,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Marche', 
+                gettiti_irpef: 309.6, 
+                gettiti_irap: 345.0, 
+                popolazione: 1484298,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Lazio', 
+                gettiti_irpef: 1988.8, 
+                gettiti_irap: 2744.6, 
+                popolazione: 5720536,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Abruzzo', 
+                gettiti_irpef: 281.0, 
+                gettiti_irap: 218.9, 
+                popolazione: 1272627,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Molise', 
+                gettiti_irpef: 70.6, 
+                gettiti_irap: 31.4, 
+                popolazione: 290636,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Campania', 
+                gettiti_irpef: 1231.5, 
+                gettiti_irap: 805.2, 
+                popolazione: 5609536,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Puglia', 
+                gettiti_irpef: 584.3, 
+                gettiti_irap: 456.6, 
+                popolazione: 3907683,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Basilicata', 
+                gettiti_irpef: 73.3, 
+                gettiti_irap: 52.8, 
+                popolazione: 537577,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            },
+            { 
+                regione: 'Calabria', 
+                gettiti_irpef: 290.4, 
+                gettiti_irap: 132.9, 
+                popolazione: 1846610,
+                get totale() { return this.gettiti_irpef + this.gettiti_irap; },
+                get irpef_procapite() { return Math.round((this.gettiti_irpef * 1000000) / this.popolazione); },
+                get irap_procapite() { return Math.round((this.gettiti_irap * 1000000) / this.popolazione); },
+                get totale_procapite() { return this.irpef_procapite + this.irap_procapite; }
+            }
+        ];
+
+        let currentChart = null;
+        let gettitiChart = null;
+        let irpefSortOrder = { column: -1, ascending: true };
+        let irapSortOrder = { column: -1, ascending: true };
+        let gettitiSortOrder = { column: -1, ascending: true };
+        let currentComparison = null;
+
+        // Initialize the page
+function checkChartJsLoaded() {
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js non è caricato correttamente');
+        return false;
+    }
+    return true;
+}
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        if (!checkChartJsLoaded()) {
+            alert('Errore: Libreria Chart.js non caricata.');
+            return;
+        }
+        
+        populateStatistics();
+        populateIrpefTable();
+        populateIrapTable();
+        populateGettitiTable();
+        setupFilters();
+        setupGettitiFilters();
+        initializeComparisonSelectors();
+        
+        // Aggiungere timeout per assicurare il corretto caricamento
+        setTimeout(() => {
+            const firstButton = document.querySelector('.chart-button.active');
+            showChart('irpef', firstButton);
+            initializeGettitiChart();
+        }, 100);
+    } catch (error) {
+        console.error('Error initializing page:', error);
+    }
+});
+
+        // NUOVE FUNZIONI PER LA GESTIONE DEI GETTITI FISCALI
+        function populateGettitiTable(filteredData = gettitiData) {
+            try {
+                const tbody = document.getElementById('gettitiTableBody');
+                const noResults = document.getElementById('gettitiNoResults');
+                
+                if (!tbody || !noResults) {
+                    console.error('Gettiti table elements not found');
+                    return;
+                }
+                
+                if (filteredData.length === 0) {
+                    tbody.innerHTML = '';
+                    noResults.style.display = 'block';
+                    return;
+                }
+                
+                noResults.style.display = 'none';
+                tbody.innerHTML = filteredData.map(row => `
+                    <tr ${row.regione === 'Campania' ? 'class="highlight-campania"' : ''}>
+                        <td><strong>${row.regione}</strong></td>
+                        <td>${row.gettiti_irpef.toFixed(1)}</td>
+                        <td>${row.gettiti_irap.toFixed(1)}</td>
+                        <td><strong>${row.totale.toFixed(1)}</strong></td>
+                        <td>${row.irpef_procapite}</td>
+                        <td>${row.irap_procapite}</td>
+                        <td><strong>${row.totale_procapite}</strong></td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error populating gettiti table:', error);
+            }
+        }
+
+        function setupGettitiFilters() {
+            try {
+                const regionFilter = document.getElementById('gettitiRegionFilter');
+                const tipoFilter = document.getElementById('gettitiTipoFilter');
+                const minFilter = document.getElementById('gettitiMinFilter');  
+                const maxFilter = document.getElementById('gettitiMaxFilter');
+                
+                if (regionFilter) regionFilter.addEventListener('input', filterGettitiData);
+                if (tipoFilter) tipoFilter.addEventListener('change', filterGettitiData);
+                if (minFilter) minFilter.addEventListener('input', filterGettitiData);
+                if (maxFilter) maxFilter.addEventListener('input', filterGettitiData);
+            } catch (error) {
+                console.error('Error setting up gettiti filters:', error);
+            }
+        }
+
+        function filterGettitiData() {
+            try {
+                const regionFilter = document.getElementById('gettitiRegionFilter')?.value.toLowerCase() || '';
+                const tipoFilter = document.getElementById('gettitiTipoFilter')?.value || ''; 
+                const minFilter = parseFloat(document.getElementById('gettitiMinFilter')?.value) || 0;
+                const maxFilter = parseFloat(document.getElementById('gettitiMaxFilter')?.value) || 50000;
+                
+                const filteredData = gettitiData.filter(row => {
+                    const regionMatch = row.regione.toLowerCase().includes(regionFilter);
+                    
+                    let valueToCheck;
+                    switch(tipoFilter) {
+                        case 'irpef':
+                            valueToCheck = row.gettiti_irpef;
+                            break;
+                        case 'irap': 
+                            valueToCheck = row.gettiti_irap;
+                            break;
+                        case 'procapite':
+                            valueToCheck = row.totale_procapite / 1000;
+                            break;
+                        default:
+                            valueToCheck = row.totale;
+                    }
+                    
+                    const valueMatch = valueToCheck >= minFilter && valueToCheck <= maxFilter;
+                    
+                    return regionMatch && valueMatch;
+                });
+                
+                updateGettitiFiltersStatus(regionFilter, tipoFilter, minFilter, maxFilter);
+                populateGettitiTable(filteredData);
+            } catch (error) {
+                console.error('Error filtering gettiti data:', error);
+            }
+        }
+
+        function updateGettitiFiltersStatus(regionFilter, tipoFilter, minFilter, maxFilter) {
+            const statusEl = document.getElementById('gettitiFiltersStatus');
+            const textEl = document.getElementById('gettitiFiltersText');
+            
+            if (!statusEl || !textEl) return;
+            
+            const activeFilters = [];
+            
+            if (regionFilter) {
+                activeFilters.push(`Regione: "${regionFilter}"`);
+            }
+            
+            if (tipoFilter) {
+                const tipoLabels = {
+                    'irpef': 'Solo IRPEF',
+                    'irap': 'Solo IRAP', 
+                    'procapite': 'Solo Pro Capite'
+                };
+                activeFilters.push(`Tipo: ${tipoLabels[tipoFilter]}`);
+            }
+            
+            if (minFilter > 0 || maxFilter < 50000) {
+                activeFilters.push(`Importo: ${minFilter}-${maxFilter} M€`);
+            }
+            
+            if (activeFilters.length > 0) {
+                textEl.textContent = activeFilters.join(', ');
+                statusEl.classList.add('active');
+            } else {
+                statusEl.classList.remove('active');
+            }
+        }
+
+        function resetGettitiFilters() {
+            try {
+                const elements = [
+                    'gettitiRegionFilter',
+                    'gettitiTipoFilter',
+                    'gettitiMinFilter',
+                    'gettitiMaxFilter'
+                ];
+                
+                elements.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.value = '';
+                    }
+                });
+                
+                populateGettitiTable();
+                document.getElementById('gettitiFiltersStatus')?.classList.remove('active');
+            } catch (error) {
+                console.error('Error resetting gettiti filters:', error);
+            }
+        }
+
+        // Funzioni per i grafici dei gettiti
+        function initializeGettitiChart() {
+            try {
+                showGettitiChart('totali', null);
+            } catch (error) {
+                console.error('Error initializing gettiti chart:', error);
+            }
+        }
+
+        function showGettitiChart(chartType, buttonElement) {
+            if (buttonElement) {
+                const gettitiButtons = buttonElement.parentElement.querySelectorAll('.chart-button');
+                gettitiButtons.forEach(btn => btn.classList.remove('active'));
+                buttonElement.classList.add('active');
+            }
+            
+            if (gettitiChart) {
+                gettitiChart.destroy();
+            }
+            
+            const chartCanvas = document.getElementById('gettitiChart');
+            if (!chartCanvas) {
+                console.error('Gettiti chart canvas not found');
+                return;
+            }
+            
+            const ctx = chartCanvas.getContext('2d');
+            
+            switch(chartType) {
+                case 'totali':
+                    showGettitiTotaliChart(ctx);
+                    break;
+                case 'procapite':
+                    showGettitiProCapiteChart(ctx);
+                    break;
+                case 'confronto':
+                    showGettitiConfrontoChart(ctx);
+                    break;
+                case 'campania':
+                    showGettitiFocusCampaniaChart(ctx);
+                    break;
+                default:
+                    console.error('Unknown gettiti chart type:', chartType);
+            }
+        }
+
+        function showGettitiTotaliChart(ctx) {
+            const labels = gettitiData.map(d => d.regione);
+            const irpefData = gettitiData.map(d => d.gettiti_irpef);
+            const irapData = gettitiData.map(d => d.gettiti_irap);
+            
+            gettitiChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Gettiti IRPEF (M€)',
+                        data: irpefData,
+                        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Gettiti IRAP (M€)',
+                        data: irapData,
+                        backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Regioni a Statuto Ordinario'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Gettiti (Milioni €)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Gettiti Fiscali Regionali 2022 - IRPEF e IRAP (dati ufficiali)'
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function showGettitiProCapiteChart(ctx) {
+            const labels = gettitiData.map(d => d.regione);
+            const proCapiteData = gettitiData.map(d => d.totale_procapite);
+            
+            const backgroundColors = labels.map(label => 
+                label === 'Campania' ? 'rgba(255, 159, 64, 0.8)' : 'rgba(75, 192, 192, 0.8)'
+            );
+            
+            gettitiChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Gettiti Pro Capite (€)',
+                        data: proCapiteData,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(color => color.replace('0.8', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Regioni a Statuto Ordinario'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Gettiti Pro Capite (€)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Gettiti Fiscali Pro Capite 2022 - IRPEF + IRAP (indicativo)'
+                        },
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function showGettitiConfrontoChart(ctx) {
+            gettitiChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Regioni (IRPEF vs IRAP)',
+                        data: gettitiData.map(d => ({
+                            x: d.gettiti_irpef,
+                            y: d.gettiti_irap
+                        })),
+                        backgroundColor: gettitiData.map(d => 
+                            d.regione === 'Campania' ? 'rgba(255, 159, 64, 0.8)' : 'rgba(54, 162, 235, 0.6)'
+                        ),
+                        borderColor: gettitiData.map(d => 
+                            d.regione === 'Campania' ? 'rgba(255, 159, 64, 1)' : 'rgba(54, 162, 235, 1)'
+                        ),
+                        pointRadius: 8,
+                        pointHoverRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Gettiti IRPEF (Milioni €)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Gettiti IRAP (Milioni €)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Confronto IRPEF vs IRAP per Regione 2022'
+                        },
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const point = context.parsed;
+                                    const dataIndex = context.dataIndex;
+                                    const regione = gettitiData[dataIndex].regione;
+                                    return `${regione}: IRPEF ${point.x.toFixed(1)}M€, IRAP ${point.y.toFixed(1)}M€`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showGettitiFocusCampaniaChart(ctx) {
+            const campaniaData = gettitiData.find(d => d.regione === 'Campania');
+            const avgIrpef = gettitiData.reduce((sum, d) => sum + d.gettiti_irpef, 0) / gettitiData.length;
+            const avgIrap = gettitiData.reduce((sum, d) => sum + d.gettiti_irap, 0) / gettitiData.length;
+            const avgProCapite = gettitiData.reduce((sum, d) => sum + d.totale_procapite, 0) / gettitiData.length;
+            
+            gettitiChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        'Gettiti IRPEF (x100 M€)', 
+                        'Gettiti IRAP (x100 M€)', 
+                        'IRPEF Pro Capite (x10 €)', 
+                        'IRAP Pro Capite (x10 €)',
+                        'Totale Pro Capite (x10 €)'
+                    ],
+                    datasets: [{
+                        label: 'Campania',
+                        data: [
+                            campaniaData.gettiti_irpef / 100,
+                            campaniaData.gettiti_irap / 100,
+                            campaniaData.irpef_procapite / 10,
+                            campaniaData.irap_procapite / 10,
+                            campaniaData.totale_procapite / 10
+                        ],
+                        backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                        borderColor: 'rgba(255, 159, 64, 1)',
+                        borderWidth: 2
+                    }, {
+                        label: 'Media Nazionale',
+                        data: [
+                            avgIrpef / 100,
+                            avgIrap / 100,
+                            gettitiData.reduce((sum, d) => sum + d.irpef_procapite, 0) / gettitiData.length / 10,
+                            gettitiData.reduce((sum, d) => sum + d.irap_procapite, 0) / gettitiData.length / 10,
+                            avgProCapite / 10
+                        ],
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Focus Campania - Confronto con Media Nazionale 2022'
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Valori Normalizzati'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Funzioni di esportazione per i gettiti
+        function exportGettitiTable() {
+            try {
+                const wb = XLSX.utils.book_new();
+                
+                const exportData = gettitiData.map(row => ({
+                    'Regione': row.regione,
+                    'Gettiti IRPEF (M€)': row.gettiti_irpef.toFixed(1),
+                    'Gettiti IRAP (M€)': row.gettiti_irap.toFixed(1),
+                    'Totale Gettiti (M€)': row.totale.toFixed(1),
+                    'IRPEF Pro Capite (€)': row.irpef_procapite,
+                    'IRAP Pro Capite (€)': row.irap_procapite,
+                    'Totale Pro Capite (€)': row.totale_procapite,
+                    'Popolazione (stim.)': row.popolazione.toLocaleString()
+                }));
+
+                const ws = XLSX.utils.json_to_sheet(exportData);
+                
+                ws['!cols'] = [
+                    {wch: 15}, {wch: 18}, {wch: 17}, {wch: 18}, 
+                    {wch: 18}, {wch: 17}, {wch: 18}, {wch: 15}
+                ];
+
+                XLSX.utils.book_append_sheet(wb, ws, 'Gettiti Fiscali 2022');
+                
+                const metaData = [
+                    ['Dashboard Aliquote Fiscali Regionali 2025'],
+                    ['GETTITI FISCALI REGIONALI - ANNO D\'IMPOSTA 2022'],
+                    ['Solo Regioni a Statuto Ordinario - DATI UFFICIALI'],
+                    [`Esportato il: ${new Date().toLocaleDateString('it-IT')}`],
+                    [''],
+                    ['FONTI:'],
+                    ['- Gettiti IRPEF: File PFTOT2023tab_02_01_11.xlsx - ISTAT/MEF'],
+                    ['- Gettiti IRAP: File IRTOT2023tab_10_01_00.xlsx - ISTAT/MEF'],
+                    ['- Popolazione: Stime per calcolo pro capite'],
+                    [''],
+                    ['NOTE:'],
+                    ['- I gettiti sono riferiti all\'anno d\'imposta 2022'],
+                    ['- I calcoli pro capite sono indicativi (popolazione stimata)'],
+                    ['- M€ = Milioni di Euro'],
+                    ['- Escluse regioni a statuto speciale']
+                ];
+                
+                const wsMetadata = XLSX.utils.aoa_to_sheet(metaData);
+                XLSX.utils.book_append_sheet(wb, wsMetadata, 'Info e Fonti');
+
+                XLSX.writeFile(wb, `gettiti_fiscali_regionali_2022_ufficiali_${new Date().toISOString().split('T')[0]}.xlsx`);
+            } catch (error) {
+                console.error('Errore durante l\'esportazione gettiti:', error);
+                alert('Errore durante l\'esportazione della tabella gettiti.');
+            }
+        }
+
+        function exportGettitiChart() {
+            if (!gettitiChart) {
+                alert('Nessun grafico gettiti disponibile per l\'esportazione.');
+                return;
+            }
+
+            try {
+                const canvas = document.getElementById('gettitiChart');
+                const link = document.createElement('a');
+                link.download = `grafico_gettiti_fiscali_${new Date().toISOString().split('T')[0]}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (error) {
+                console.error('Errore durante l\'esportazione del grafico gettiti:', error);
+                alert('Errore durante l\'esportazione del grafico gettiti.');
+            }
+        }
+
+        // NUOVE FUNZIONI PER IL CONFRONTO AUTOMATICO
+        function initializeComparisonSelectors() {
+            const region1Select = document.getElementById('region1Select');
+            const region2Select = document.getElementById('region2Select');
+            
+            if (!region1Select || !region2Select) {
+                console.error('Comparison selectors not found');
+                return;
+            }
+
+            const regions = irpefData.map(d => d.regione).sort();
+            
+            regions.forEach(region => {
+                const option1 = new Option(region, region);
+                const option2 = new Option(region, region);
+                region1Select.add(option1);
+                region2Select.add(option2);
+            });
+
+            region1Select.addEventListener('change', updateCompareButton);
+            region2Select.addEventListener('change', updateCompareButton);
+        }
+
+        function updateCompareButton() {
+            const region1 = document.getElementById('region1Select').value;
+            const region2 = document.getElementById('region2Select').value;
+            const compareButton = document.getElementById('compareButton');
+            
+            compareButton.disabled = !region1 || !region2 || region1 === region2;
+        }
+
+        function performComparison() {
+            const region1 = document.getElementById('region1Select').value;
+            const region2 = document.getElementById('region2Select').value;
+            
+            if (!region1 || !region2 || region1 === region2) {
+                alert('Seleziona due regioni diverse per effettuare il confronto.');
+                return;
+            }
+
+            const region1IrpefData = irpefData.find(d => d.regione === region1);
+            const region2IrpefData = irpefData.find(d => d.regione === region2);
+            const region1IrapData = irapData.find(d => d.regione === region1);
+            const region2IrapData = irapData.find(d => d.regione === region2);
+
+            const irpefDiffs = calculateIrpefDifferences(region1IrpefData, region2IrpefData);
+            const irapDiffs = calculateIrapDifferences(region1IrapData, region2IrapData);
+
+            displayComparisonResults(region1, region2, irpefDiffs, irapDiffs);
+            
+            document.getElementById('comparisonResults').classList.add('active');
+        }
+
+        function calculateIrpefDifferences(region1Data, region2Data) {
+            return {
+                fino15000: region1Data.fino15000 !== null && region2Data.fino15000 !== null ? 
+                    region1Data.fino15000 - region2Data.fino15000 : null,
+                da15001a28000: region1Data.da15001a28000 !== null && region2Data.da15001a28000 !== null ? 
+                    region1Data.da15001a28000 - region2Data.da15001a28000 : null,
+                da28001a50000: region1Data.da28001a50000 !== null && region2Data.da28001a50000 !== null ? 
+                    region1Data.da28001a50000 - region2Data.da28001a50000 : null,
+                oltre50000: region1Data.oltre50000 !== null && region2Data.oltre50000 !== null ? 
+                    region1Data.oltre50000 - region2Data.oltre50000 : null
+            };
+        }
+
+        function calculateIrapDifferences(region1Data, region2Data) {
+            return {
+                ordinaria: region1Data.ordinaria - region2Data.ordinaria,
+                banche: region1Data.banche - region2Data.banche,
+                assicurazioni: region1Data.assicurazioni - region2Data.assicurazioni,
+                onlus: region1Data.onlus - region2Data.onlus
+            };
+        }
+
+        function formatDifference(diff) {
+            if (diff === null) {
+                return {
+                    text: 'N/D',
+                    cssClass: 'neutral-diff'
+                };
+            }
+            
+            const absValue = Math.abs(diff);
+            const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
+            let cssClass = 'neutral-diff';
+            
+            if (diff > 0) cssClass = 'positive-diff';
+            else if (diff < 0) cssClass = 'negative-diff';
+            
+            return {
+                text: diff === 0 ? '0.00%' : `${sign}${absValue.toFixed(2)}%`,
+                cssClass: cssClass
+            };
+        }
+
+        function displayComparisonResults(region1, region2, irpefDiffs, irapDiffs) {
+            currentComparison = {
+                region1,
+                region2,
+                irpefDiffs,
+                irapDiffs,
+                region1Data: {
+                    irpef: irpefData.find(d => d.regione === region1),
+                    irap: irapData.find(d => d.regione === region1)
+                },
+                region2Data: {
+                    irpef: irpefData.find(d => d.regione === region2),
+                    irap: irapData.find(d => d.regione === region2)
+                }
+            };
+
+            const irpefContainer = document.getElementById('irpefDifferences');
+            const irpefRows = [
+                { label: 'Fino a 15.000€', diff: irpefDiffs.fino15000 },
+                { label: '15.001-28.000€', diff: irpefDiffs.da15001a28000 },
+                { label: '28.001-50.000€', diff: irpefDiffs.da28001a50000 },
+                { label: 'Oltre 50.000€', diff: irpefDiffs.oltre50000 }
+            ];
+
+            irpefContainer.innerHTML = irpefRows.map(row => {
+                const formatted = formatDifference(row.diff);
+                return `
+                    <div class="comparison-row">
+                        <span class="comparison-label">${row.label}</span>
+                        <span class="comparison-value ${formatted.cssClass}">${formatted.text}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const irapContainer = document.getElementById('irapDifferences');
+            const irapRows = [
+                { label: 'Ordinaria', diff: irapDiffs.ordinaria },
+                { label: 'Banche/Finanziari', diff: irapDiffs.banche },
+                { label: 'Assicurazioni', diff: irapDiffs.assicurazioni },
+                { label: 'ONLUS', diff: irapDiffs.onlus }
+            ];
+
+            irapContainer.innerHTML = irapRows.map(row => {
+                const formatted = formatDifference(row.diff);
+                return `
+                    <div class="comparison-row">
+                        <span class="comparison-label">${row.label}</span>
+                        <span class="comparison-value ${formatted.cssClass}">${formatted.text}</span>
+                    </div>
+                `;
+            }).join('');
+
+            generateAutomaticCommentary(region1, region2, irpefDiffs, irapDiffs);
+            
+            document.getElementById('exportComparisonButtons').style.display = 'flex';
+        }
+
+        function generateAutomaticCommentary(region1, region2, irpefDiffs, irapDiffs) {
+            const commentary = document.getElementById('automaticCommentary');
+            
+            const validIrpefDiffs = Object.values(irpefDiffs).filter(val => val !== null);
+            const validIrapDiffs = Object.values(irapDiffs).filter(val => val !== null);
+            
+            const maxIrpefDiff = validIrpefDiffs.length > 0 ? Math.max(...validIrpefDiffs.map(Math.abs)) : 0;
+            const maxIrapDiff = validIrapDiffs.length > 0 ? Math.max(...validIrapDiffs.map(Math.abs)) : 0;
+
+            let text = `<strong>Confronto fra <span class="region-highlight">${region1}</span> e <span class="region-highlight">${region2}</span> (dati ufficiali 2025):</strong><br><br>`;
+
+            const nullValues = Object.entries(irpefDiffs).filter(([key, value]) => value === null);
+            if (nullValues.length > 0) {
+                const fasciaLabels = {
+                    'fino15000': 'redditi fino a 15.000€',
+                    'da15001a28000': 'redditi 15.001-28.000€',
+                    'da28001a50000': 'redditi 28.001-50.000€',
+                    'oltre50000': 'redditi oltre 50.000€'
+                };
+                const fasceNonDefinite = nullValues.map(([key]) => fasciaLabels[key]).join(', ');
+                text += `⚠️ <strong>Attenzione:</strong> Non è possibile confrontare le seguenti fasce: ${fasceNonDefinite} (una o entrambe le regioni non hanno definito queste aliquote).<br><br>`;
+            }
+
+            if (validIrpefDiffs.length === 0) {
+                text += `Nessun confronto IRPEF possibile tra le due regioni per mancanza di fasce comuni.`;
+            } else if (maxIrpefDiff < 0.1 && maxIrapDiff < 0.1) {
+                text += `Le due regioni presentano aliquote sostanzialmente <strong>equivalenti</strong> sia per l'addizionale IRPEF che per l'IRAP, con differenze trascurabili nelle fasce confrontabili.`;
+            } else {
+                if (maxIrpefDiff >= 0.5) {
+                    const biggestIrpefDiff = Object.entries(irpefDiffs)
+                        .filter(([key, value]) => value !== null)
+                        .reduce((a, b) => Math.abs(a[1]) > Math.abs(b[1]) ? a : b);
+                    
+                    const fasciaLabels = {
+                        'fino15000': 'redditi fino a 15.000€',
+                        'da15001a28000': 'redditi 15.001-28.000€',
+                        'da28001a50000': 'redditi 28.001-50.000€',
+                        'oltre50000': 'redditi oltre 50.000€'
+                    };
+
+                    if (biggestIrpefDiff[1] > 0) {
+                        text += `<strong>Addizionale IRPEF:</strong> ${region1} applica aliquote significativamente più elevate, con una differenza massima di <strong>+${Math.abs(biggestIrpefDiff[1]).toFixed(2)} punti percentuali</strong> sui ${fasciaLabels[biggestIrpefDiff[0]]}. `;
+                    } else {
+                        text += `<strong>Addizionale IRPEF:</strong> ${region2} applica aliquote significativamente più elevate, con una differenza massima di <strong>+${Math.abs(biggestIrpefDiff[1]).toFixed(2)} punti percentuali</strong> sui ${fasciaLabels[biggestIrpefDiff[0]]}. `;
+                    }
+                } else if (validIrpefDiffs.length > 0) {
+                    text += `<strong>Addizionale IRPEF:</strong> Le differenze tra le due regioni sono moderate (massimo ${maxIrpefDiff.toFixed(2)} punti percentuali nelle fasce confrontabili). `;
+                }
+
+                if (maxIrapDiff >= 0.3) {
+                    if (irapDiffs.ordinaria > 0.3) {
+                        text += `<strong>IRAP:</strong> ${region1} presenta un'aliquota ordinaria notevolmente superiore (+${irapDiffs.ordinaria.toFixed(2)} punti percentuali), impattando significativamente sui costi delle imprese.`;
+                    } else if (irapDiffs.ordinaria < -0.3) {
+                        text += `<strong>IRAP:</strong> ${region2} presenta un'aliquota ordinaria notevolmente superiore (+${Math.abs(irapDiffs.ordinaria).toFixed(2)} punti percentuali), impattando significativamente sui costi delle imprese.`;
+                    } else {
+                        if (Math.abs(irapDiffs.onlus) >= 0.5) {
+                            const betterRegion = irapDiffs.onlus < 0 ? region1 : region2;
+                            text += `<strong>IRAP:</strong> Differenze rilevanti per le ONLUS, con ${betterRegion} più favorevole.`;
+                        } else {
+                            text += `<strong>IRAP:</strong> Le differenze principali si concentrano sui settori specializzati (banche, assicurazioni).`;
+                        }
+                    }
+                } else {
+                    text += `<strong>IRAP:</strong> Aliquote sostanzialmente allineate tra le due regioni.`;
+                }
+
+                text += `<br><br><strong>Implicazioni:</strong> `;
+                
+                const validIrpefAvg = validIrpefDiffs.length > 0 ? validIrpefDiffs.reduce((sum, val) => sum + val, 0) / validIrpefDiffs.length : 0;
+                const totalIrapDiff = irapDiffs.ordinaria || 0;
+                
+                if (validIrpefAvg > 0.5 || totalIrapDiff > 0.5) {
+                    text += `${region1} presenta un carico fiscale regionale generalmente più elevato, potenzialmente impattando sulla competitività territoriale.`;
+                } else if (validIrpefAvg < -0.5 || totalIrapDiff < -0.5) {
+                    text += `${region2} presenta un carico fiscale regionale generalmente più elevato, potenzialmente impattando sulla competitività territoriale.`;
+                } else {
+                    text += `Le due regioni mantengono un equilibrio sostanziale nel carico fiscale regionale, con impatti limitati sulla competitività relativa.`;
+                }
+            }
+
+            text += `<br><br><em>📊 Fonte: Dati ufficiali estratti dai file Excel ministeriali 2025</em>`;
+
+            commentary.innerHTML = text;
+        }
+
+        // FUNZIONI DI ESPORTAZIONE
+
+        function exportChart() {
+            if (!currentChart) {
+                alert('Nessun grafico disponibile per l\'esportazione.');
+                return;
+            }
+
+            try {
+                const canvas = document.getElementById('mainChart');
+                const link = document.createElement('a');
+                link.download = `grafico_aliquote_fiscali_${new Date().toISOString().split('T')[0]}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (error) {
+                console.error('Errore durante l\'esportazione del grafico:', error);
+                alert('Errore durante l\'esportazione del grafico.');
+            }
+        }
+
+        function exportIrpefTable() {
+            try {
+                const wb = XLSX.utils.book_new();
+                
+                const exportData = irpefData.map(row => ({
+                    'Regione': row.regione,
+                    'Fino a 15.000€ (%)': row.fino15000 !== null ? row.fino15000 : 'N/D',
+                    '15.001-28.000€ (%)': row.da15001a28000 !== null ? row.da15001a28000 : 'N/D',
+                    '28.001-50.000€ (%)': row.da28001a50000 !== null ? row.da28001a50000 : 'N/D',
+                    'Oltre 50.000€ (%)': row.oltre50000 !== null ? row.oltre50000 : 'N/D',
+                    'Note': row.note
+                }));
+
+                const ws = XLSX.utils.json_to_sheet(exportData);
+                
+                ws['!cols'] = [
+                    {wch: 15}, {wch: 15}, {wch: 15}, {wch: 15}, {wch: 15}, {wch: 40}
+                ];
+
+                XLSX.utils.book_append_sheet(wb, ws, 'Addizionale IRPEF 2025');
+                
+                const metaData = [
+                    ['Dashboard Aliquote Fiscali Regionali 2025'],
+                    ['Addizionale Regionale IRPEF - DATI UFFICIALI'],
+                    [`Esportato il: ${new Date().toLocaleDateString('it-IT')}`],
+                    [''],
+                    ['Fonte: File Excel Ufficiali - Ministero delle Finanze'],
+                    ['N/D = Fascia non definita dalla regione']
+                ];
+                
+                const wsMetadata = XLSX.utils.aoa_to_sheet(metaData);
+                XLSX.utils.book_append_sheet(wb, wsMetadata, 'Info');
+
+                XLSX.writeFile(wb, `addizionale_irpef_2025_ufficiale_${new Date().toISOString().split('T')[0]}.xlsx`);
+            } catch (error) {
+                console.error('Errore durante l\'esportazione IRPEF:', error);
+                alert('Errore durante l\'esportazione della tabella IRPEF.');
+            }
+        }
+
+        function exportIrapTable() {
+            try {
+                const wb = XLSX.utils.book_new();
+                
+                const exportData = irapData.map(row => ({
+                    'Regione': row.regione,
+                    'Ordinaria (%)': row.ordinaria,
+                    'Banche/Finanziari (%)': row.banche,
+                    'Assicurazioni (%)': row.assicurazioni,
+                    'ONLUS (%)': row.onlus,
+                    'Note': row.note
+                }));
+
+                const ws = XLSX.utils.json_to_sheet(exportData);
+                
+                ws['!cols'] = [
+                    {wch: 15}, {wch: 15}, {wch: 18}, {wch: 15}, {wch: 12}, {wch: 40}
+                ];
+
+                XLSX.utils.book_append_sheet(wb, ws, 'IRAP 2025');
+                
+                const metaData = [
+                    ['Dashboard Aliquote Fiscali Regionali 2025'],
+                    ['Imposta Regionale sulle Attività Produttive (IRAP) - DATI UFFICIALI'],
+                    [`Esportato il: ${new Date().toLocaleDateString('it-IT')}`],
+                    [''],
+                    ['Fonte: File Excel Ufficiali - Ministero delle Finanze'],
+                    ['Note: Solo aliquote principali - esistono numerose altre tipologie']
+                ];
+                
+                const wsMetadata = XLSX.utils.aoa_to_sheet(metaData);
+                XLSX.utils.book_append_sheet(wb, wsMetadata, 'Info');
+
+                XLSX.writeFile(wb, `irap_2025_ufficiale_${new Date().toISOString().split('T')[0]}.xlsx`);
+            } catch (error) {
+                console.error('Errore durante l\'esportazione IRAP:', error);
+                alert('Errore durante l\'esportazione della tabella IRAP.');
+            }
+        }
+
+        function exportComparison() {
+            if (!currentComparison) {
+                alert('Nessun confronto disponibile per l\'esportazione. Effettua prima un confronto tra regioni.');
+                return;
+            }
+
+            try {
+                const wb = XLSX.utils.book_new();
+                const { region1, region2, region1Data, region2Data, irpefDiffs, irapDiffs } = currentComparison;
+
+                const irpefComparisonData = [
+                    ['Fascia di Reddito', region1, region2, 'Differenza (%)', 'Differenza (punti)'],
+                    ['Fino a 15.000€', 
+                        region1Data.irpef.fino15000 !== null ? `${region1Data.irpef.fino15000}%` : 'N/D', 
+                        region2Data.irpef.fino15000 !== null ? `${region2Data.irpef.fino15000}%` : 'N/D', 
+                        irpefDiffs.fino15000 !== null ? (irpefDiffs.fino15000 > 0 ? `+${irpefDiffs.fino15000.toFixed(2)}%` : `${irpefDiffs.fino15000.toFixed(2)}%`) : 'N/D',
+                        irpefDiffs.fino15000 !== null ? Math.abs(irpefDiffs.fino15000).toFixed(2) : 'N/D'
+                    ],
+                    ['15.001-28.000€', 
+                        region1Data.irpef.da15001a28000 !== null ? `${region1Data.irpef.da15001a28000}%` : 'N/D', 
+                        region2Data.irpef.da15001a28000 !== null ? `${region2Data.irpef.da15001a28000}%` : 'N/D', 
+                        irpefDiffs.da15001a28000 !== null ? (irpefDiffs.da15001a28000 > 0 ? `+${irpefDiffs.da15001a28000.toFixed(2)}%` : `${irpefDiffs.da15001a28000.toFixed(2)}%`) : 'N/D',
+                        irpefDiffs.da15001a28000 !== null ? Math.abs(irpefDiffs.da15001a28000).toFixed(2) : 'N/D'
+                    ],
+                    ['28.001-50.000€', 
+                        region1Data.irpef.da28001a50000 !== null ? `${region1Data.irpef.da28001a50000}%` : 'N/D', 
+                        region2Data.irpef.da28001a50000 !== null ? `${region2Data.irpef.da28001a50000}%` : 'N/D', 
+                        irpefDiffs.da28001a50000 !== null ? (irpefDiffs.da28001a50000 > 0 ? `+${irpefDiffs.da28001a50000.toFixed(2)}%` : `${irpefDiffs.da28001a50000.toFixed(2)}%`) : 'N/D',
+                        irpefDiffs.da28001a50000 !== null ? Math.abs(irpefDiffs.da28001a50000).toFixed(2) : 'N/D'
+                    ],
+                    ['Oltre 50.000€', 
+                        region1Data.irpef.oltre50000 !== null ? `${region1Data.irpef.oltre50000}%` : 'N/D', 
+                        region2Data.irpef.oltre50000 !== null ? `${region2Data.irpef.oltre50000}%` : 'N/D', 
+                        irpefDiffs.oltre50000 !== null ? (irpefDiffs.oltre50000 > 0 ? `+${irpefDiffs.oltre50000.toFixed(2)}%` : `${irpefDiffs.oltre50000.toFixed(2)}%`) : 'N/D',
+                        irpefDiffs.oltre50000 !== null ? Math.abs(irpefDiffs.oltre50000).toFixed(2) : 'N/D'
+                    ]
+                ];
+
+                const wsIrpef = XLSX.utils.aoa_to_sheet(irpefComparisonData);
+                wsIrpef['!cols'] = [{wch: 20}, {wch: 15}, {wch: 15}, {wch: 18}, {wch: 18}];
+                XLSX.utils.book_append_sheet(wb, wsIrpef, 'Confronto IRPEF');
+
+                const irapComparisonData = [
+                    ['Tipologia', region1, region2, 'Differenza (%)', 'Differenza (punti)'],
+                    ['Ordinaria', 
+                        `${region1Data.irap.ordinaria}%`, 
+                        `${region2Data.irap.ordinaria}%`, 
+                        irapDiffs.ordinaria > 0 ? `+${irapDiffs.ordinaria.toFixed(2)}%` : `${irapDiffs.ordinaria.toFixed(2)}%`,
+                        Math.abs(irapDiffs.ordinaria).toFixed(2)
+                    ],
+                    ['Banche/Finanziari', 
+                        `${region1Data.irap.banche}%`, 
+                        `${region2Data.irap.banche}%`, 
+                        irapDiffs.banche > 0 ? `+${irapDiffs.banche.toFixed(2)}%` : `${irapDiffs.banche.toFixed(2)}%`,
+                        Math.abs(irapDiffs.banche).toFixed(2)
+                    ],
+                    ['Assicurazioni', 
+                        `${region1Data.irap.assicurazioni}%`, 
+                        `${region2Data.irap.assicurazioni}%`, 
+                        irapDiffs.assicurazioni > 0 ? `+${irapDiffs.assicurazioni.toFixed(2)}%` : `${irapDiffs.assicurazioni.toFixed(2)}%`,
+                        Math.abs(irapDiffs.assicurazioni).toFixed(2)
+                    ],
+                    ['ONLUS', 
+                        `${region1Data.irap.onlus}%`, 
+                        `${region2Data.irap.onlus}%`, 
+                        irapDiffs.onlus > 0 ? `+${irapDiffs.onlus.toFixed(2)}%` : `${irapDiffs.onlus.toFixed(2)}%`,
+                        Math.abs(irapDiffs.onlus).toFixed(2)
+                    ]
+                ];
+
+                const wsIrap = XLSX.utils.aoa_to_sheet(irapComparisonData);
+                wsIrap['!cols'] = [{wch: 20}, {wch: 15}, {wch: 15}, {wch: 18}, {wch: 18}];
+                XLSX.utils.book_append_sheet(wb, wsIrap, 'Confronto IRAP');
+
+                const commentaryText = document.getElementById('automaticCommentary').textContent || document.getElementById('automaticCommentary').innerText;
+                const analysisData = [
+                    ['ANALISI AUTOMATICA DEL CONFRONTO - DATI UFFICIALI'],
+                    [''],
+                    [`Confronto tra: ${region1} vs ${region2}`],
+                    [`Data esportazione: ${new Date().toLocaleDateString('it-IT')}`],
+                    ['Fonte: File Excel Ufficiali - Ministero delle Finanze'],
+                    [''],
+                    ['SINTESI:'],
+                    [commentaryText],
+                    [''],
+                    ['NOTE:'],
+                    ['N/D = Fascia non definita dalla regione o confronto non possibile'],
+                    ['I dati sono estratti dai file ufficiali delle aliquote 2025']
+                ];
+
+                const wsAnalysis = XLSX.utils.aoa_to_sheet(analysisData);
+                wsAnalysis['!cols'] = [{wch: 80}];
+                XLSX.utils.book_append_sheet(wb, wsAnalysis, 'Analisi');
+
+                XLSX.writeFile(wb, `confronto_ufficiale_${region1.toLowerCase()}_vs_${region2.toLowerCase()}_${new Date().toISOString().split('T')[0]}.xlsx`);
+            } catch (error) {
+                console.error('Errore durante l\'esportazione del confronto:', error);
+                alert('Errore durante l\'esportazione del confronto.');
+            }
+        }
+
+        function populateStatistics() {
+            try {
+                const statsGrid = document.getElementById('statsGrid');
+                if (!statsGrid) {
+                    console.error('Stats grid element not found');
+                    return;
+                }
+                
+                const validIrpefOltre50000 = irpefData.filter(d => d.oltre50000 !== null).map(d => d.oltre50000);
+                const validIrpefFino15000 = irpefData.filter(d => d.fino15000 !== null).map(d => d.fino15000);
+                
+                const irpefMax = validIrpefOltre50000.length > 0 ? Math.max(...validIrpefOltre50000) : 0;
+                const irpefMin = validIrpefFino15000.length > 0 ? Math.min(...validIrpefFino15000) : 0;
+                const irapMax = Math.max(...irapData.map(d => d.ordinaria));
+                const irapMin = Math.min(...irapData.map(d => d.ordinaria));
+                
+                const campaniaIrpef = irpefData.find(d => d.regione === 'Campania').oltre50000;
+                const campaniaIrap = irapData.find(d => d.regione === 'Campania').ordinaria;
+                
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value">${campaniaIrpef}%</div>
+                        <div class="stat-label">IRPEF Campania<br>(redditi >50k€)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${campaniaIrap}%</div>
+                        <div class="stat-label">IRAP Campania<br>(aliquota ordinaria)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${irpefMin}% - ${irpefMax}%</div>
+                        <div class="stat-label">Range IRPEF<br>Nazionale</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${irapMin}% - ${irapMax}%</div>
+                        <div class="stat-label">Range IRAP<br>Nazionale</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error populating statistics:', error);
+            }
+        }
+
+        function populateIrpefTable(filteredData = irpefData) {
+            try {
+                const tbody = document.getElementById('irpefTableBody');
+                const noResults = document.getElementById('irpefNoResults');
+                
+                if (!tbody || !noResults) {
+                    console.error('IRPEF table elements not found');
+                    return;
+                }
+                
+                if (filteredData.length === 0) {
+                    tbody.innerHTML = '';
+                    noResults.style.display = 'block';
+                    return;
+                }
+                
+                noResults.style.display = 'none';
+                tbody.innerHTML = filteredData.map(row => `
+                    <tr ${row.regione === 'Campania' ? 'class="highlight-campania"' : ''}>
+                        <td><strong>${row.regione}</strong></td>
+                        <td>${row.fino15000 !== null ? row.fino15000 + '%' : 'N/D'}</td>
+                        <td>${row.da15001a28000 !== null ? row.da15001a28000 + '%' : 'N/D'}</td>
+                        <td>${row.da28001a50000 !== null ? row.da28001a50000 + '%' : 'N/D'}</td>
+                        <td>${row.oltre50000 !== null ? row.oltre50000 + '%' : 'N/D'}</td>
+                        <td>${row.note}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error populating IRPEF table:', error);
+            }
+        }
+
+        function populateIrapTable(filteredData = irapData) {
+            try {
+                const tbody = document.getElementById('irapTableBody');
+                const noResults = document.getElementById('irapNoResults');
+                
+                if (!tbody || !noResults) {
+                    console.error('IRAP table elements not found');
+                    return;
+                }
+                
+                if (filteredData.length === 0) {
+                    tbody.innerHTML = '';
+                    noResults.style.display = 'block';
+                    return;
+                }
+                
+                noResults.style.display = 'none';
+                tbody.innerHTML = filteredData.map(row => `
+                    <tr ${row.regione === 'Campania' ? 'class="highlight-campania"' : ''}>
+                        <td><strong>${row.regione}</strong></td>
+                        <td>${row.ordinaria}%</td>
+                        <td>${row.banche}%</td>
+                        <td>${row.assicurazioni}%</td>
+                        <td>${row.onlus}%</td>
+                        <td>${row.note}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error populating IRAP table:', error);
+            }
+        }
+
+        function setupFilters() {
+            try {
+                const irpefRegionFilter = document.getElementById('irpefRegionFilter');
+                const irpefFasciaFilter = document.getElementById('irpefFasciaFilter');
+                const irpefAliquotaMin = document.getElementById('irpefAliquotaMin');
+                const irpefAliquotaMax = document.getElementById('irpefAliquotaMax');
+                
+                if (irpefRegionFilter) irpefRegionFilter.addEventListener('input', filterIrpefData);
+                if (irpefFasciaFilter) irpefFasciaFilter.addEventListener('change', filterIrpefData);
+                if (irpefAliquotaMin) irpefAliquotaMin.addEventListener('input', filterIrpefData);
+                if (irpefAliquotaMax) irpefAliquotaMax.addEventListener('input', filterIrpefData);
+                
+                const irapRegionFilter = document.getElementById('irapRegionFilter');
+                const irapTipoFilter = document.getElementById('irapTipoFilter');
+                const irapAliquotaMin = document.getElementById('irapAliquotaMin');
+                const irapAliquotaMax = document.getElementById('irapAliquotaMax');
+                
+                if (irapRegionFilter) irapRegionFilter.addEventListener('input', filterIrapData);
+                if (irapTipoFilter) irapTipoFilter.addEventListener('change', filterIrapData);
+                if (irapAliquotaMin) irapAliquotaMin.addEventListener('input', filterIrapData);
+                if (irapAliquotaMax) irapAliquotaMax.addEventListener('input', filterIrapData);
+            } catch (error) {
+                console.error('Error setting up filters:', error);
+            }
+        }
+
+        function filterIrpefData() {
+            try {
+                const regionFilterEl = document.getElementById('irpefRegionFilter');
+                const fasciaFilterEl = document.getElementById('irpefFasciaFilter');
+                const minAliquotaEl = document.getElementById('irpefAliquotaMin');
+                const maxAliquotaEl = document.getElementById('irpefAliquotaMax');
+                
+                const regionFilter = regionFilterEl ? regionFilterEl.value.toLowerCase() : '';
+                const fasciaFilter = fasciaFilterEl ? fasciaFilterEl.value : '';
+                const minAliquota = minAliquotaEl ? (parseFloat(minAliquotaEl.value) || 0) : 0;
+                const maxAliquota = maxAliquotaEl ? (parseFloat(maxAliquotaEl.value) || 100) : 100;
+                
+                updateIrpefFiltersStatus(regionFilter, fasciaFilter, minAliquota, maxAliquota);
+                
+                const filteredData = irpefData.filter(row => {
+                    const regionMatch = row.regione.toLowerCase().includes(regionFilter);
+                    
+                    let fasciaMatch = true;
+                    if (fasciaFilter) {
+                        let aliquotaToCheck;
+                        switch(fasciaFilter) {
+                            case 'fino-15000':
+                                aliquotaToCheck = row.fino15000;
+                                break;
+                            case '15001-28000':
+                                aliquotaToCheck = row.da15001a28000;
+                                break;
+                            case '28001-50000':
+                                aliquotaToCheck = row.da28001a50000;
+                                break;
+                            case 'oltre-50000':
+                                aliquotaToCheck = row.oltre50000;
+                                break;
+                            default:
+                                aliquotaToCheck = null;
+                        }
+                        
+                        if (aliquotaToCheck !== null) {
+                            fasciaMatch = aliquotaToCheck >= minAliquota && aliquotaToCheck <= maxAliquota;
+                        } else {
+                            fasciaMatch = false;
+                        }
+                    } else {
+                        fasciaMatch = false;
+                        if (row.fino15000 !== null && row.fino15000 >= minAliquota && row.fino15000 <= maxAliquota) fasciaMatch = true;
+                        if (row.da15001a28000 !== null && row.da15001a28000 >= minAliquota && row.da15001a28000 <= maxAliquota) fasciaMatch = true;
+                        if (row.da28001a50000 !== null && row.da28001a50000 >= minAliquota && row.da28001a50000 <= maxAliquota) fasciaMatch = true;
+                        if (row.oltre50000 !== null && row.oltre50000 >= minAliquota && row.oltre50000 <= maxAliquota) fasciaMatch = true;
+                    }
+                    
+                    return regionMatch && fasciaMatch;
+                });
+                
+                populateIrpefTable(filteredData);
+            } catch (error) {
+                console.error('Error filtering IRPEF data:', error);
+            }
+        }
+
+        function updateIrpefFiltersStatus(regionFilter, fasciaFilter, minAliquota, maxAliquota) {
+            const statusEl = document.getElementById('irpefFiltersStatus');
+            const textEl = document.getElementById('irpefFiltersText');
+            
+            if (!statusEl || !textEl) return;
+            
+            const activeFilters = [];
+            
+            if (regionFilter) {
+                activeFilters.push(`Regione: "${regionFilter}"`);
+            }
+            
+            if (fasciaFilter) {
+                const fasciaLabels = {
+                    'fino-15000': 'Fino a 15.000€',
+                    '15001-28000': '15.001-28.000€',
+                    '28001-50000': '28.001-50.000€',
+                    'oltre-50000': 'Oltre 50.000€'
+                };
+                activeFilters.push(`Fascia: ${fasciaLabels[fasciaFilter]}`);
+            }
+            
+            if (minAliquota > 0 || maxAliquota < 100) {
+                activeFilters.push(`Aliquota: ${minAliquota}%-${maxAliquota}%`);
+            }
+            
+            if (activeFilters.length > 0) {
+                textEl.textContent = activeFilters.join(', ');
+                statusEl.classList.add('active');
+            } else {
+                statusEl.classList.remove('active');
+            }
+        }
+
+        function filterIrapData() {
+            try {
+                const regionFilterEl = document.getElementById('irapRegionFilter');
+                const tipoFilterEl = document.getElementById('irapTipoFilter');
+                const minAliquotaEl = document.getElementById('irapAliquotaMin');
+                const maxAliquotaEl = document.getElementById('irapAliquotaMax');
+                
+                const regionFilter = regionFilterEl ? regionFilterEl.value.toLowerCase() : '';
+                const tipoFilter = tipoFilterEl ? tipoFilterEl.value : '';
+                const minAliquota = minAliquotaEl ? (parseFloat(minAliquotaEl.value) || 0) : 0;
+                const maxAliquota = maxAliquotaEl ? (parseFloat(maxAliquotaEl.value) || 100) : 100;
+                
+                const filteredData = irapData.filter(row => {
+                    const regionMatch = row.regione.toLowerCase().includes(regionFilter);
+                    
+                    let tipoMatch = true;
+                    if (tipoFilter) {
+                        let aliquotaToCheck;
+                        switch(tipoFilter) {
+                            case 'ordinaria':
+                                aliquotaToCheck = row.ordinaria;
+                                break;
+                            case 'banche':
+                                aliquotaToCheck = row.banche;
+                                break;
+                            case 'assicurazioni':
+                                aliquotaToCheck = row.assicurazioni;
+                                break;
+                            case 'onlus':
+                                aliquotaToCheck = row.onlus;
+                                break;
+                            default:
+                                aliquotaToCheck = null;
+                        }
+                        
+                        if (aliquotaToCheck !== null) {
+                            tipoMatch = aliquotaToCheck >= minAliquota && aliquotaToCheck <= maxAliquota;
+                        }
+                    } else {
+                        tipoMatch = (row.ordinaria >= minAliquota && row.ordinaria <= maxAliquota) ||
+                                   (row.banche >= minAliquota && row.banche <= maxAliquota) ||
+                                   (row.assicurazioni >= minAliquota && row.assicurazioni <= maxAliquota) ||
+                                   (row.onlus >= minAliquota && row.onlus <= maxAliquota);
+                    }
+                    
+                    return regionMatch && tipoMatch;
+                });
+                
+                populateIrapTable(filteredData);
+            } catch (error) {
+                console.error('Error filtering IRAP data:', error);
+            }
+        }
+
+        function resetIrpefFilters() {
+            try {
+                const elements = [
+                    'irpefRegionFilter',
+                    'irpefFasciaFilter', 
+                    'irpefAliquotaMin',
+                    'irpefAliquotaMax'
+                ];
+                
+                elements.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.value = '';
+                    }
+                });
+                
+                populateIrpefTable();
+            } catch (error) {
+                console.error('Error resetting IRPEF filters:', error);
+            }
+        }
+
+        function resetIrapFilters() {
+            try {
+                const elements = [
+                    'irapRegionFilter',
+                    'irapTipoFilter',
+                    'irapAliquotaMin', 
+                    'irapAliquotaMax'
+                ];
+                
+                elements.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.value = '';
+                    }
+                });
+                
+                populateIrapTable();
+            } catch (error) {
+                console.error('Error resetting IRAP filters:', error);
+            }
+        }
+
+        function sortTable(tableType, columnIndex) {
+            let data, sortOrder;
+            
+            if (tableType === 'gettiti') {
+                data = gettitiData;
+                sortOrder = gettitiSortOrder;
+            } else {
+                data = tableType === 'irpef' ? irpefData : irapData;
+                sortOrder = tableType === 'irpef' ? irpefSortOrder : irapSortOrder;
+            }
+            
+            if (sortOrder.column === columnIndex) {
+                sortOrder.ascending = !sortOrder.ascending;
+            } else {
+                sortOrder.column = columnIndex;
+                sortOrder.ascending = true;
+            }
+            
+            const sortedData = [...data].sort((a, b) => {
+                let valueA, valueB;
+                
+                if (tableType === 'gettiti') {
+                    switch(columnIndex) {
+                        case 0: valueA = a.regione; valueB = b.regione; break;
+                        case 1: valueA = a.gettiti_irpef; valueB = b.gettiti_irpef; break;
+                        case 2: valueA = a.gettiti_irap; valueB = b.gettiti_irap; break;
+                        case 3: valueA = a.totale; valueB = b.totale; break;
+                        case 4: valueA = a.irpef_procapite; valueB = b.irpef_procapite; break;
+                        case 5: valueA = a.irap_procapite; valueB = b.irap_procapite; break;
+                        case 6: valueA = a.totale_procapite; valueB = b.totale_procapite; break;
+                    }
+                } else if (tableType === 'irpef') {
+                    switch(columnIndex) {
+                        case 0: valueA = a.regione; valueB = b.regione; break;
+                        case 1: valueA = a.fino15000; valueB = b.fino15000; break;
+                        case 2: valueA = a.da15001a28000; valueB = b.da15001a28000; break;
+                        case 3: valueA = a.da28001a50000; valueB = b.da28001a50000; break;
+                        case 4: valueA = a.oltre50000; valueB = b.oltre50000; break;
+                        case 5: valueA = a.note; valueB = b.note; break;
+                    }
+                } else {
+                    switch(columnIndex) {
+                        case 0: valueA = a.regione; valueB = b.regione; break;
+                        case 1: valueA = a.ordinaria; valueB = b.ordinaria; break;
+                        case 2: valueA = a.banche; valueB = b.banche; break;
+                        case 3: valueA = a.assicurazioni; valueB = b.assicurazioni; break;
+                        case 4: valueA = a.onlus; valueB = b.onlus; break;
+                        case 5: valueA = a.note; valueB = b.note; break;
+                    }
+                }
+                
+                if (valueA === null && valueB === null) return 0;
+                if (valueA === null) return sortOrder.ascending ? 1 : -1;
+                if (valueB === null) return sortOrder.ascending ? -1 : 1;
+                
+                if (typeof valueA === 'string') {
+                    return sortOrder.ascending ? valueA.localeCompare(valueB) : valueB.localeCompare(valueA);
+                } else {
+                    return sortOrder.ascending ? valueA - valueB : valueB - valueA;
+                }
+            });
+            
+            if (tableType === 'gettiti') {
+                populateGettitiTable(sortedData);
+            } else if (tableType === 'irpef') {
+                populateIrpefTable(sortedData);
+            } else {
+                populateIrapTable(sortedData);
+            }
+            
+            updateSortIndicators(tableType, columnIndex, sortOrder.ascending);
+        }
+
+        function updateSortIndicators(tableType, columnIndex, ascending) {
+            let tableId;
+            if (tableType === 'gettiti') {
+                tableId = 'gettitiTable';
+            } else {
+                tableId = tableType === 'irpef' ? 'irpefTable' : 'irapTable';
+            }
+            
+            const indicators = document.querySelectorAll(`#${tableId} .sort-indicator`);
+            
+            indicators.forEach((indicator, index) => {
+                if (index === columnIndex) {
+                    indicator.textContent = ascending ? '↑' : '↓';
+                } else {
+                    indicator.textContent = '↕';
+                }
+            });
+        }
+
+        function showChart(chartType, buttonElement) {
+            document.querySelectorAll('.chart-button').forEach(btn => btn.classList.remove('active'));
+            if (buttonElement) {
+                buttonElement.classList.add('active');
+            }
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+            
+            const chartCanvas = document.getElementById('mainChart');
+            if (!chartCanvas) {
+                console.error('Chart canvas not found');
+                return;
+            }
+            
+            const ctx = chartCanvas.getContext('2d');
+            
+            switch(chartType) {
+                case 'irpef':
+                    showIrpefChart(ctx);
+                    break;
+                case 'irap':
+                    showIrapChart(ctx);
+                    break;
+                case 'comparison':
+                    showComparisonChart(ctx);
+                    break;
+                case 'onlus':
+                    showOnlusChart(ctx);
+                    break;
+                default:
+                    console.error('Unknown chart type:', chartType);
+            }
+        }
+
+        function showIrpefChart(ctx) {
+            const labels = irpefData.map(d => d.regione);
+            const data1 = irpefData.map(d => d.fino15000 || 0);
+const data2 = irpefData.map(d => d.oltre50000 || 0);
+            
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Fino a 15.000€',
+                        data: data1,
+                        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Oltre 50.000€',
+                        data: data2,
+                        backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Aliquota (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Regioni'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Addizionale Regionale IRPEF - Confronto per Fascia di Reddito (N/D = Non Definito)'
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed.y;
+                                    return value === null ? 
+                                        `${context.dataset.label}: N/D` : 
+                                        `${context.dataset.label}: ${value}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showIrapChart(ctx) {
+            const labels = irapData.map(d => d.regione);
+            const data = irapData.map(d => d.ordinaria);
+            
+            const backgroundColors = data.map((value, index) => 
+                labels[index] === 'Campania' ? 'rgba(255, 159, 64, 0.8)' : 'rgba(75, 192, 192, 0.8)'
+            );
+            
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'IRAP Ordinaria (%)',
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(color => color.replace('0.8', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Aliquota (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Regioni'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'IRAP Aliquota Ordinaria per Regione'
+                        },
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function showComparisonChart(ctx) {
+            const campaniaData = {
+                irpef: irpefData.find(d => d.regione === 'Campania'),
+                irap: irapData.find(d => d.regione === 'Campania')
+            };
+            
+            const validIrpefOltre50000 = irpefData.filter(d => d.oltre50000 !== null).map(d => d.oltre50000);
+            const avgIrpef = validIrpefOltre50000.length > 0 ? validIrpefOltre50000.reduce((sum, d) => sum + d, 0) / validIrpefOltre50000.length : 0;
+            const avgIrap = irapData.reduce((sum, d) => sum + d.ordinaria, 0) / irapData.length;
+            
+            currentChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['IRPEF (>50k€)', 'IRAP Ordinaria', 'IRAP Banche', 'IRAP Assicurazioni', 'IRAP ONLUS'],
+                    datasets: [{
+                        label: 'Campania',
+                        data: [
+                            campaniaData.irpef.oltre50000,
+                            campaniaData.irap.ordinaria,
+                            campaniaData.irap.banche,
+                            campaniaData.irap.assicurazioni,
+                            campaniaData.irap.onlus
+                        ],
+                        backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                        borderColor: 'rgba(255, 159, 64, 1)',
+                        borderWidth: 2
+                    }, {
+                        label: 'Media Nazionale',
+                        data: [
+                            avgIrpef,
+                            avgIrap,
+                            irapData.reduce((sum, d) => sum + d.banche, 0) / irapData.length,
+                            irapData.reduce((sum, d) => sum + d.assicurazioni, 0) / irapData.length,
+                            irapData.reduce((sum, d) => sum + d.onlus, 0) / irapData.length
+                        ],
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Campania vs Media Nazionale - Confronto Multidimensionale (dati ufficiali 2025)'
+                        }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Aliquota (%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showOnlusChart(ctx) {
+            const labels = irapData.map(d => d.regione);
+            const data = irapData.map(d => d.onlus);
+            
+            const backgroundColors = data.map(value => {
+                if (value === 0) return 'rgba(46, 204, 113, 0.8)';
+                if (value < 3) return 'rgba(52, 152, 219, 0.8)';
+                if (value < 4) return 'rgba(241, 196, 15, 0.8)';
+                return 'rgba(231, 76, 60, 0.8)';
+            });
+            
+            currentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'IRAP ONLUS - Distribuzione per Regione'
+                        },
+                        legend: {
+                            position: 'right'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
